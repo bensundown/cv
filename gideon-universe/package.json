@@ -1,0 +1,17 @@
+{
+  "name": "gideon-universe",
+  "version": "0.1.0",
+  "description": "Gideon's AI Learning Universe - adaptive bilingual (Afrikaans/English) learning adventure",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.js",
+    "test:e2e": "node --disable-warning=ExperimentalWarning tests/e2e/run.mjs",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}

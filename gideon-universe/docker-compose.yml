@@ -1,0 +1,13 @@
+services:
+  universe:
+    build: .
+    restart: unless-stopped
+    ports: ["8787:8787"]
+    volumes: ["universe-data:/data"]
+    environment:
+      # Optional: enables the Claude tutor, AI-written questions and upload analysis.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Set to 1 when served over HTTPS (recommended for anything beyond your home network).
+      GU_SECURE_COOKIES: ${GU_SECURE_COOKIES:-0}
+volumes:
+  universe-data:
