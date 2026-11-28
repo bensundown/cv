@@ -10,7 +10,7 @@ simulated unless it says so.
 | Area | What works | Evidence |
 |---|---|---|
 | Accounts | Parent sign-up with recorded consent, scrypt passwords, HttpOnly session cookie, parent area behind password with 20-min auto-lock, login rate limit, CSRF + CSP | API tests, e2e |
-| Curriculum | 77 skills across Maths, English, Afrikaans, Science & World (incl. history and SA geography), Coding & Logic, Thinking & Money, Grade 1-6 level, with prerequisite graph and cycle check | unit |
+| Curriculum | 76 skills across Maths, English, Afrikaans, Science & World (incl. history and SA geography), Coding & Logic, Thinking & Money, Grade 1-6 level, with prerequisite graph and cycle check | unit |
 | Activity engine | A generator for every skill, both languages, 3 levels; ~18 000 generated items validated per test run; deterministic marking; about 90 named mistake patterns | unit |
 | Game mechanics (8) | Multiple choice with pictures/shapes, number pad, sentence builder, place-value refinery (fuse 10→1), array/area builder, clock setter, sorting, rover programming with repeat loops | e2e solves each through the real UI |
 | Learner model | Mastery estimate (Bayesian knowledge tracing), evidence-based confidence, memory half-life + recall forecast, hint dependency, per-format stats, 5 status levels where "mastered" needs unaided success + success after ≥ 20 h + a second activity format | unit |

@@ -99,7 +99,7 @@ Games, marking, planning, videos and the skill model use no AI calls at all.
 
 ```
 shared/    pure logic used by BOTH server and browser (works offline)
-  curriculum.js   77-skill CAPS-aligned graph with prerequisites (versioned)
+  curriculum.js   76-skill CAPS-aligned graph with prerequisites (versioned)
   items.js        activity generators, validation, deterministic marking, mistake tagging
   content.js      bilingual word banks, sentences, reading passages, question banks
   model.js        learner model: mastery, confidence, memory half-life, gap investigations
