@@ -179,6 +179,8 @@ test('missions weave spaced review into new work and hand over to an open invest
   applyAttempt(m, att('m.mult1', false, { ts: t++ })); applyAttempt(m, att('m.mult1', false, { ts: t++ }));
   const step = nextStep(m, mission);
   assert.equal(step.detour, true); assert.equal(step.purpose, 'probe');
+  mission.detours = 8;
+  assert.equal(nextStep(m, mission).detour, undefined, 'a mission never turns into an endless detour: after 8 detour items it carries on');
 });
 
 test('simplicity engine: "explain differently" never repeats a representation', () => {

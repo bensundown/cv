@@ -1,8 +1,12 @@
 // Server API + offline queue. Attempts are applied to the local model immediately (same shared
 // code as the server) and synced when a connection is available; uids make replays idempotent.
+import { localCall } from './local-backend.js';
+
 const QKEY = 'gu.queue.v1';
+export const STANDALONE = !!window.GU_STANDALONE; // single-file build: no server, data stays in this browser
 
 async function call(method, path, body) {
+  if (STANDALONE) return localCall(method, path, body);
   const res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
   let data = null; try { data = await res.json(); } catch { /* empty */ }
   if (!res.ok) throw Object.assign(new Error(data?.error || `Request failed (${res.status})`), { status: res.status, data });

@@ -1,6 +1,6 @@
 // Child-facing application: boot, hub, mission runner, station, videos, offline lab, settings.
 import { h, add, clear, $, toast, modal, closeAllModals } from './ui.js';
-import { api, sync, enqueueAttempt, fire, queued } from './api.js';
+import { api, sync, enqueueAttempt, fire, queued, STANDALONE } from './api.js';
 import { sfx, speak, stopSpeaking, prefs, setMusic } from './audio.js';
 import { vonk, astronaut, worldIcon } from './art.js';
 import { t, setLang, getLang, tagHint } from './i18n.js';
@@ -27,7 +27,7 @@ const opts = () => ({ langs: S.settings.langs, assignments: S.assignments, prior
 // ------------------------------------------------------------------ boot
 async function boot() {
   let b;
-  try { b = await api.get('/api/boot'); localStorage.setItem('gu.boot', JSON.stringify(b)); }
+  try { b = await api.get('/api/boot'); try { localStorage.setItem('gu.boot', JSON.stringify(b)); } catch { /* storage blocked: fine, just no offline start */ } }
   catch { try { b = JSON.parse(localStorage.getItem('gu.boot')); } catch { b = null; } if (!b) return (app.textContent = 'Cannot reach the server. Check the connection and reload.'); toast('Offline mode'); }
   if (!b.signedIn) return authScreen(b.setup);
   Object.assign(S, { learner: b.learner, profile: b.learner.profile, model: b.model || newModel(), settings: b.settings, assignments: b.assignments, ai: b.ai, approved: b.approved || [], videos: b.videos || [] });
@@ -47,7 +47,7 @@ async function trySync() {
 }
 window.addEventListener('online', trySync);
 setInterval(trySync, 30000);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if (!STANDALONE && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 async function saveProfile(patch) {
   Object.assign(S.profile, patch, patch.avatar ? { avatar: { ...S.profile.avatar, ...patch.avatar } } : {});
@@ -151,6 +151,7 @@ function explore() {
 
 // ------------------------------------------------------------------ mission runner
 let mission = null;
+window.__gu.start = (skill) => startMission({ skill, reason: 'grow' });
 function startMission(adv) {
   closeAllModals();
   mission = buildMission(S.model, adv.skill, opts());
@@ -203,7 +204,7 @@ async function step() {
     if (hints < hs.length) { hintArea.append(h('div', { class: 'hintbox pop' }, `💡 ${hs[hints]}`)); speak(hs[hints], L()); hints++; }
     else { hints++; openExplain(item.skill, item); }
   };
-  const next = () => { ctl.dispose?.(); if (!st.detour) { mission.results[mission.i] = solved && tries === 0; mission.i++; } step(); };
+  const next = () => { ctl.dispose?.(); if (st.detour) mission.detours = (mission.detours || 0) + 1; if (!st.detour) { mission.results[mission.i] = solved && tries === 0; mission.i++; } step(); };
   const submit = (resp) => {
     if (solved) return;
     const res = checkAnswer(item, resp);
@@ -370,12 +371,12 @@ function lab() {
   const rec = offlineFor(focus, 3), rest = OFFLINE.filter((a) => !rec.includes(a));
   const card = (a, star) => h('button', { class: 'card', style: { textAlign: 'left' }, onclick: () => activity(a) }, h('h3', {}, `${star ? '⭐ ' : ''}${a.title[L()]}`), h('p', { class: 'small mute' }, `${a.mins} min · ${t('kind_' + a.kind)}${a.adult ? ` · ${t('withAdult')}` : ''}`));
   shell('lab', [vonkSays(t('labIntro')), rec.length ? h('h3', { style: { margin: '6px 0 10px' } }, t('labForYou')) : null, h('div', { class: 'grid' }, rec.map((a) => card(a, true))), h('h3', { style: { margin: '18px 0 10px' } }, t('labAll')), h('div', { class: 'grid' }, rest.map((a) => card(a))),
-    h('div', { class: 'row', style: { marginTop: '18px' } }, h('button', { class: 'btn', onclick: () => printSheet('bd') }, `🖨️ ${t('printBd')}`), h('button', { class: 'btn', onclick: () => printSheet('arrays') }, `🖨️ ${t('printArrays')}`))], { title: t('navLab') });
+    h('div', { class: 'row', style: { marginTop: '18px' } }, STANDALONE ? null : h('button', { class: 'btn', onclick: () => printSheet('bd') }, `🖨️ ${t('printBd')}`), STANDALONE ? null : h('button', { class: 'btn', onclick: () => printSheet('arrays') }, `🖨️ ${t('printArrays')}`))], { title: t('navLab') });
 }
 function activity(a) {
   const m = modal([h('h2', {}, a.title[L()]), a.safety ? h('div', { class: 'hintbox' }, `⚠️ ${a.safety[L()]}`) : null, h('p', {}, h('b', {}, `${t('youNeed')}: `), a.materials[L()]),
     h('ol', { style: { fontFamily: 'var(--read)', lineHeight: 1.6 } }, a.steps[L()].map((s) => h('li', {}, s))),
-    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: () => printSheet('activity', a) }, `🖨️ ${t('print')}`), h('button', { class: 'btn go', onclick: () => { fire('/api/event', { kind: 'offline_done', data: { id: a.id } }); { const log = todayLog(); log.offline = true; saveToday(log); } toast(t('offlineLogged')); m.close(); } }, `✅ ${t('weDidIt')}`), h('button', { class: 'btn', onclick: () => m.close() }, t('close')))], { wide: true });
+    h('div', { class: 'actions' }, STANDALONE ? null : h('button', { class: 'btn ghost', onclick: () => printSheet('activity', a) }, `🖨️ ${t('print')}`), h('button', { class: 'btn go', onclick: () => { fire('/api/event', { kind: 'offline_done', data: { id: a.id } }); { const log = todayLog(); log.offline = true; saveToday(log); } toast(t('offlineLogged')); m.close(); } }, `✅ ${t('weDidIt')}`), h('button', { class: 'btn', onclick: () => m.close() }, t('close')))], { wide: true });
 }
 function printSheet(kind, a) {
   let root = $('#print-root'); if (!root) { root = h('div', { id: 'print-root' }); document.body.append(root); }
@@ -400,5 +401,5 @@ function settings() {
     h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: () => { m.close(); openParent({ S, reload: () => location.reload() }); } }, `🔒 ${t('parentArea')}`), h('button', { class: 'btn go', onclick: () => m.close() }, t('close')))]);
 }
 
-window.addEventListener('pagehide', () => { try { navigator.sendBeacon?.('/api/event', new Blob([JSON.stringify({ kind: 'session_end', data: { mins: Math.round((Date.now() - S.sessionStart) / 60000) } })], { type: 'application/json' })); } catch { /* ignore */ } });
+window.addEventListener('pagehide', () => { if (STANDALONE) return; try { navigator.sendBeacon?.('/api/event', new Blob([JSON.stringify({ kind: 'session_end', data: { mins: Math.round((Date.now() - S.sessionStart) / 60000) } })], { type: 'application/json' })); } catch { /* ignore */ } });
 boot();

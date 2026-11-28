@@ -109,8 +109,9 @@ export function buildMission(m, focus, opts = {}) {
 }
 
 /** Next step of a mission - an open gap investigation takes over until it is resolved. */
+export const MAX_DETOUR = 8; // detour items per mission; the investigation simply resumes next time
 export function nextStep(m, mission) {
-  const step = investigationStep(activeInvestigation(m));
+  const step = (mission.detours || 0) < MAX_DETOUR ? investigationStep(activeInvestigation(m)) : null;
   if (step && CAN.has(step.skill)) return { ...step, level: step.purpose === 'probe' ? 2 : levelFor(m, step.skill), detour: true };
   const slot = mission.slots[mission.i];
   if (!slot) return null;

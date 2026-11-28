@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { makeDriver } from './driver.mjs';
+
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const PORT = 8900 + Math.floor(Math.random() * 90);
@@ -24,34 +26,7 @@ const p = await ctx.newPage();
 p.on('console', (m) => { if (/status of 40[013]|ERR_INTERNET_DISCONNECTED/.test(m.text())) return; /* expected: validation tests */ if (m.type() === 'error' || (m.type() === 'warning' && /i18n/.test(m.text()))) errors.push(m.text()); });
 p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 const shot = (n) => p.screenshot({ path: join(SHOTS, `${n}.png`) });
-const item = () => p.evaluate(() => window.__gu.item);
-const explore = async (skillName) => { await p.click('nav button:first-child'); await p.click('text=Explore everything'); await p.click(`.sheet button:text-is("${skillName}")`); await p.waitForSelector('.prompt'); };
-const pressNumber = async (n) => { for (const d of String(n)) await p.click(`.keypad button:text-is("${d}")`); };
-
-/** Answer the current item through the real UI. wrong=true gives a deliberately wrong answer. */
-async function answer(wrong = false) {
-  const it = await item();
-  switch (it.type) {
-    case 'choice': await p.locator('.choice').nth(wrong ? (it.answer + 1) % it.options.length : it.answer).click(); break;
-    case 'number': await pressNumber(wrong ? it.answer + 1 : it.answer); await p.click('.numrow .btn.go'); break;
-    case 'order': { const seq = wrong ? it.answer.slice().reverse() : it.answer; for (const tok of seq) await p.locator('.tray .token:not(.used)', { hasText: new RegExp(`^${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first().click(); await p.click('.btn.go'); break; }
-    case 'exchange': { const digits = String(wrong ? it.target + 1 : it.target).padStart(it.places, '0').split('').map(Number); for (let i = 0; i < digits.length; i++) for (let k = 0; k < digits[i]; k++) await p.locator('.tank').nth(i).locator('.ctl button').nth(1).click(); await p.click('.row .btn.go'); break; }
-    case 'array': { const idx = (it.rows - 1) * 8 + (it.cols - 1); const box = await p.locator('.arrgrid i').nth(idx).boundingBox(); await p.mouse.move(box.x + 5, box.y + 5); await p.mouse.down(); await p.mouse.up(); await pressNumber(it.rows * it.cols + (wrong ? 1 : 0)); await p.click('.numrow .btn.go'); break; }
-    case 'clock': { for (let k = 0; k < (it.h % 12) + (wrong ? 1 : 0); k++) await p.click('[aria-label="hour forward"]'); for (let k = 0; k < it.m / (it.step === 30 ? 30 : 5); k++) await p.click('[aria-label="minutes forward"]'); await p.click('.clockctl .btn.go'); break; }
-    case 'sort': { for (let i = 0; i < it.items.length; i++) { const crate = p.locator('.tray .crate').first(); const text = (await crate.innerText()).trim().split(/\s+/).pop(); const bin = it.items.find((x) => x.t === text).bin; await crate.click(); await p.click(`[aria-label="bin ${wrong ? (bin === 'b' ? 'd' : 'b') : bin}"]`); } await p.click('.row .btn.go'); break; }
-    case 'program': {
-      for (const b of wrong ? ['L'] : it.solution) {
-        if (typeof b === 'string') await p.click(`.palette [aria-label="${b}"]`);
-        else { await p.click('.palette .blk.rep'); for (let g = 0; g < 8 && !(await p.locator('.prog [aria-label="change repeat count"]').innerText()).includes(`${b.rep}×`); g++) await p.click('.prog [aria-label="change repeat count"]'); for (const d of b.body) await p.click(`.palette [aria-label="${d}"]`); await p.click('.prog [aria-label="close repeat"]'); }
-      }
-      await p.click('.row .btn.go'); break;
-    }
-    default: throw new Error(`no driver for ${it.type}`);
-  }
-  await p.waitForSelector('.feedback', { timeout: 8000 });
-  return it;
-}
-const nextItem = async () => { await p.click('.feedback .btn.go'); await p.waitForTimeout(80); };
+const { item, explore, answer, nextItem } = makeDriver(p);
 
 try {
   console.log('Setup and consent');
@@ -154,6 +129,19 @@ try {
   await p.waitForFunction(() => localStorage.getItem('gu.queue.v1') === '[]', null, { timeout: 8000 });
   ok(await p.evaluate(() => fetch('/api/boot').then((r) => r.json()).then((b) => b.model.skills['m.cal'].n)) === before + 1, 'queued answer syncs to the server when back online');
   await p.click('[aria-label="Leave mission"]'); await p.waitForSelector('.adv');
+  // cold start with no connection: the service worker serves the app, the last known state is used
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 8000 });
+  await p.waitForFunction(() => localStorage.getItem('gu.queue.v1') === '[]');
+  await p.reload(); await p.waitForSelector('.adv'); // a load under the service worker, so the boot state is cached
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForSelector('.adv', { timeout: 10000 });
+  ok(await p.locator('.adv').count() >= 3 && (await p.innerText('.bubble')).includes('Gideon'), 'app opens from cold with no connection (service worker + cached state)');
+  await p.click('.adv >> nth=0'); await p.waitForSelector('.prompt'); await answer(false);
+  ok(await p.locator('.feedback.ok').count() === 1, 'and a mission can be played in that state');
+  await p.click('[aria-label="Leave mission"]'); await p.waitForSelector('.adv');
+  await ctx.setOffline(false); await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await p.waitForFunction(() => localStorage.getItem('gu.queue.v1') === '[]', null, { timeout: 8000 });
 
   console.log('Tutor, station, videos, real-world lab');
   await p.click('nav >> text=Ask Vonk'); await p.fill('.chatin input', 'why do things fall?'); await p.click('.chatin button[type=submit]');

@@ -1,7 +1,7 @@
 // Parent / educator dashboard. Evidence first: every estimate shows what it is based on,
 // every AI suggestion can be overridden, and all data can be exported or deleted here.
 import { h, add, clear, modal, toast } from './ui.js';
-import { api } from './api.js';
+import { api, STANDALONE } from './api.js';
 import { playVideo } from './video.js';
 import { hasAfrikaansVoice } from './audio.js';
 import { SKILLS, SKILL_BY_ID, SUBJECTS, CURRICULUM_VERSION } from '/shared/curriculum.js';
@@ -22,14 +22,23 @@ function spark(hist) {
   return h('span', { html: `<svg width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}" role="img" aria-label="mastery over time"><polyline points="${pts}" fill="none" stroke="#7ae582" stroke-width="2"/></svg>` });
 }
 
-export function openParent({ reload }) {
+export async function openParent({ reload }) {
+  const first = STANDALONE && !(await api.get('/api/parent/status')).passwordSet;
   const pw = h('input', { type: 'password', class: 'input', autocomplete: 'current-password', 'aria-label': 'Parent password' });
   const err = h('div', { class: 'err' });
   const gate = modal(h('form', { onsubmit: async (e) => { e.preventDefault(); try { await api.post('/api/parent/unlock', { password: pw.value }); gate.close(); dashboard(reload); } catch (ex) { err.textContent = ex.message; } } },
-    h('h2', {}, '🔒 Parent area'), h('p', { class: 'mute' }, 'Enter the parent password. The area locks again after 20 minutes.'), pw, err,
-    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => gate.close() }, 'Cancel'), h('button', { type: 'submit', class: 'btn primary' }, 'Unlock'))));
+    h('h2', {}, '🔒 Parent area'), h('p', { class: 'mute' }, first ? 'Choose a parent password (4+ characters). It keeps the reports and settings away from little fingers on this device.' : 'Enter the parent password. The area locks again after 20 minutes.'), pw, err,
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => gate.close() }, 'Cancel'), h('button', { type: 'submit', class: 'btn primary' }, first ? 'Set password' : 'Unlock'))));
   // already unlocked on this device? go straight in
   api.get('/api/parent/dashboard').then(() => { gate.close(); dashboard(reload); }).catch(() => pw.focus());
+  if (STANDALONE) return;
+}
+
+// The hosted page frame cannot start downloads, so show the export as text to copy.
+function showExport(data) {
+  const ta = h('textarea', { class: 'input', readOnly: true, style: { height: '260px', fontFamily: 'monospace', fontSize: '12px', padding: '10px' } });
+  ta.value = JSON.stringify(data, null, 1);
+  const m2 = modal([h('h2', {}, 'All stored data (JSON)'), h('p', { class: 'mute' }, 'Copy this text and paste it into a file to keep it.'), ta, h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: async () => { try { await navigator.clipboard.writeText(ta.value); toast('Copied'); } catch { ta.focus(); ta.select(); toast('Press Ctrl/Cmd+C to copy'); } } }, 'Copy'), h('button', { class: 'btn', onclick: () => m2.close() }, 'Close'))], { wide: true });
 }
 
 async function dashboard(reload) {
@@ -128,13 +137,14 @@ async function dashboard(reload) {
       const lang = h('select', { class: 'input', style: { maxWidth: '150px' } }, h('option', { value: 'af' }, 'Afrikaans'), h('option', { value: 'en' }, 'English'));
       const aiOn = D.ai.available && D.settings.aiEnabled;
       return h('div', { class: 'stack' },
+        STANDALONE ? h('div', { class: 'note' }, 'Uploading worksheets and photos for analysis is part of the self-hosted version. In this browser-only version you can assign topics yourself under Plan.') : [
         h('h3', {}, 'Upload worksheets, written work, assessments or curriculum documents'),
         h('p', { class: 'small mute' }, aiOn ? 'Files are stored on this server. With AI on, the file is sent to Anthropic once for analysis; the suggestions come back here for you to accept or ignore. Only upload material you are allowed to use.' : 'Files are stored on this server for your records. AI analysis is off, so nothing is sent anywhere - you can assign topics yourself under Plan.'),
         h('div', { class: 'row' }, file, note, up),
         D.uploads.map((u) => h('details', { open: u.status === 'analysed' }, h('summary', {}, `${u.name} · ${date(u.ts)} · ${u.status.replace('_', ' ')}`),
           u.note ? h('p', { class: 'small mute' }, u.note) : null,
           u.analysis?.summary ? [h('p', {}, h('span', { class: 'ai-label' }, 'AI'), ` ${u.analysis.summary}`), table(['Skill', 'Suggests', 'Evidence in the material', 'Certainty', ''], (u.analysis.observations || []).map((o) => [name(o.skill), tag(o.direction), o.evidence, o.certainty, h('button', { class: 'btn sm ghost', onclick: () => act(() => api.post('/api/parent/assign', { skill: o.skill, note: `From upload: ${u.name}` }), 'Assigned') }, 'Assign')]))] : u.analysis?.error ? h('p', { class: 'mute' }, `Analysis failed: ${u.analysis.error}`) : null,
-          h('button', { class: 'btn sm ghost', onclick: () => act(() => api.post('/api/parent/upload/delete', { id: u.id }), 'Deleted') }, 'Delete file'))),
+          h('button', { class: 'btn sm ghost', onclick: () => act(() => api.post('/api/parent/upload/delete', { id: u.id }), 'Deleted') }, 'Delete file')))],
         h('h3', {}, 'AI-written practice questions and explainer videos'),
         aiOn ? [h('p', { class: 'small mute' }, `New questions are checked automatically (structure, one right answer, child-safe wording) and then wait here for your approval${D.settings.aiAutoApprove ? ' - auto-approve is ON' : ''}. They are always labelled "AI" when your child sees them.`),
           h('div', { class: 'row' }, sel, lang, h('button', { class: 'btn sm primary', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Writing…'; act(() => api.post('/api/parent/generate', { skill: sel.value, lang: lang.value, n: 5 }), 'Questions ready for review'); } }, 'Write 5 questions'),
@@ -150,10 +160,12 @@ async function dashboard(reload) {
       const num = (key, label, min, max) => h('label', { class: 'f', style: { maxWidth: '300px' } }, label, h('input', { type: 'number', min, max, value: s[key], onchange: (e) => act(() => api.post('/api/parent/settings', { [key]: Number(e.target.value) }), 'Saved') }));
       const del = (scope, label, warn) => h('button', { class: 'btn sm ghost', onclick: () => {
         const p = h('input', { type: 'password', class: 'input', placeholder: 'Parent password' });
-        const dm = modal([h('h2', {}, label), h('p', {}, warn), p, h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => dm.close() }, 'Cancel'), h('button', { class: 'btn', style: { background: '#ef476f' }, onclick: async () => { try { await api.post('/api/parent/delete', { scope, password: p.value }); dm.close(); toast('Deleted'); if (scope === 'account' || scope === 'progress') { localStorage.clear(); location.reload(); } else refresh(); } catch (e) { toast(e.message); } } }, 'Delete permanently'))]);
+        const dm = modal([h('h2', {}, label), h('p', {}, warn), p, h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => dm.close() }, 'Cancel'), h('button', { class: 'btn', style: { background: '#ef476f' }, onclick: async () => { try { await api.post('/api/parent/delete', { scope, password: p.value }); dm.close(); toast('Deleted'); if (scope === 'account' || scope === 'progress') { try { localStorage.removeItem('gu.boot'); localStorage.removeItem('gu.queue.v1'); localStorage.removeItem('gu.today'); } catch { /* ignore */ } location.reload(); } else refresh(); } catch (e) { toast(e.message); } } }, 'Delete permanently'))]);
       } }, label);
       const cur = h('input', { type: 'password', class: 'input', placeholder: 'Current password', style: { maxWidth: '260px' } }), nxt = h('input', { type: 'password', class: 'input', placeholder: 'New password (10+ characters)', style: { maxWidth: '260px' } });
       return h('div', { class: 'stack' },
+        STANDALONE ? h('div', { class: 'note' }, 'Browser-only version: everything is stored in this browser on this device, nowhere else. Clearing the browser\'s site data erases it. Use the self-hosted version for a permanent family setup.') : null,
+        STANDALONE ? h('label', { class: 'f', style: { maxWidth: '300px' } }, 'Child\'s first name', h('input', { type: 'text', maxLength: 40, value: D.learner.name, onchange: (e) => act(() => api.post('/api/parent/settings', { learnerName: e.target.value }), 'Saved') })) : null,
         h('h3', {}, 'AI'), D.ai.available ? h('p', { class: 'small mute' }, `Connected model: ${D.ai.model}. Calls in the last 30 days: ${D.ai.usage.map((u) => `${u.purpose} ${u.calls} (${u.input || 0} in / ${u.output || 0} out tokens)`).join('; ') || 'none'}.`) : h('div', { class: 'note' }, 'No AI key is configured on this server. The tutor runs in built-in mode: it explains the topics in its library and says so when it does not know.'),
         toggle('aiEnabled', 'Allow the AI tutor and AI analysis', 'Sends your child\'s typed or spoken question, the current topic and a few skill levels to Anthropic. The name and other identifiers are removed before sending. Turning this on records your consent with today\'s date.'),
         toggle('aiAutoApprove', 'Auto-approve AI-written practice questions', 'Off (recommended): you review each question first.'),
@@ -164,12 +176,12 @@ async function dashboard(reload) {
         hasAfrikaansVoice() ? null : h('div', { class: 'note warn' }, 'This device has no Afrikaans text-to-speech voice installed, so Afrikaans is read with a Dutch or default voice and will sound wrong. Install an Afrikaans voice in the device\'s language settings, or switch "Read aloud" off in the child settings.'),
         h('h3', {}, 'Data kept'), toggle('keepChat', 'Keep tutor conversations', 'So you can read them here. If off, conversations are not stored at all.'), h('div', { class: 'row' }, num('chatRetentionDays', 'Delete tutor chat after (days)', 1, 365), num('attemptRetentionDays', 'Delete answer history after (days)', 30, 3650)),
         h('p', { class: 'small mute' }, 'Stored: first name, optional birth year, answers and timings, the skill map, explicit signals ("too hard" etc.), tutor chat (if kept) and files you upload. Not collected: camera, emotion or biometric data, location, contacts, advertising identifiers. Voice input is transcribed by the browser\'s speech service and only the text reaches this server.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn sm primary', onclick: async () => { const data = await api.get('/api/parent/export'); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: `universe-export-${new Date().toISOString().slice(0, 10)}.json` }); document.body.append(a); a.click(); a.remove(); } }, 'Download all data (JSON)'),
+        h('div', { class: 'row' }, h('button', { class: 'btn sm primary', onclick: async () => { const data = await api.get('/api/parent/export'); if (STANDALONE) return showExport(data); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: `universe-export-${new Date().toISOString().slice(0, 10)}.json` }); document.body.append(a); a.click(); a.remove(); } }, 'Download all data (JSON)'),
           del('chat', 'Delete tutor chat', 'All stored tutor conversations will be removed.'), del('uploads', 'Delete uploads', 'All uploaded files and their analyses will be removed.'), del('progress', 'Reset all progress', 'Answers, the skill map, chat and assignments will be erased. The account stays.'), del('account', 'Delete account and all data', 'Everything about this family is erased from this server. This cannot be undone.')),
         D.consent ? h('p', { class: 'small mute' }, `Consent recorded ${dt(D.consent.ts)} (version ${D.consent.version}): ${D.consent.items}`) : null,
         h('h3', {}, 'Tutor conversations'), D.chat.length ? h('div', { class: 'card', style: { maxHeight: '260px', overflowY: 'auto' } }, D.chat.map((c) => h('p', { class: 'small' }, h('b', {}, `${c.role === 'child' ? D.learner.name : `Vonk${c.source === 'ai' ? ' (AI)' : c.source === 'safety' ? ' (safety reply)' : ''}`}: `), c.text, c.flagged ? h('span', { class: 'pill emerging' }, ` flagged: ${c.flagged}`) : null))) : h('p', { class: 'mute' }, 'No conversations stored.'),
         h('h3', {}, 'Password'), h('div', { class: 'row' }, cur, nxt, h('button', { class: 'btn sm', onclick: () => act(() => api.post('/api/parent/password', { current: cur.value, next: nxt.value }), 'Password changed') }, 'Change')),
-        h('div', { class: 'row' }, h('button', { class: 'btn sm ghost', onclick: async () => { await api.post('/api/logout'); localStorage.clear(); location.reload(); } }, 'Sign this device out')),
+        h('div', { class: 'row' }, h('button', { class: 'btn sm ghost', onclick: async () => { await api.post('/api/logout'); try { localStorage.removeItem('gu.boot'); localStorage.removeItem('gu.queue.v1'); localStorage.removeItem('gu.today'); } catch { /* ignore */ } location.reload(); } }, 'Sign this device out')),
         h('p', { class: 'small mute' }, 'This app is a learning tool. It does not diagnose, assess development or replace professional advice.'));
     },
   };

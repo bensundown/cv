@@ -233,7 +233,7 @@ export function playVideo(script, { lang = 'en', calm = false } = {}) {
     const m = modal(h('div', { class: 'player' },
       h('div', { class: 'row', style: { marginBottom: '10px' } }, h('h2', { class: 'grow', style: { margin: 0 } }, script.title, ' ', script.source === 'ai' ? h('span', { class: 'ai-label' }, 'AI') : null), h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('close'), onclick: () => done(false) }, '✕')),
       canvas, live,
-      h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn sm', 'aria-label': 'previous scene', onclick: () => jump(-1) }, '⏮'), playBtn, h('button', { type: 'button', class: 'btn sm', 'aria-label': 'next scene', onclick: () => jump(1) }, '⏭'), bar, typeof MediaRecorder !== 'undefined' && canvas.captureStream ? rec : null, checkBtn)), { wide: true, dismiss: false });
+      h('div', { class: 'ctl' }, h('button', { type: 'button', class: 'btn sm', 'aria-label': 'previous scene', onclick: () => jump(-1) }, '⏮'), playBtn, h('button', { type: 'button', class: 'btn sm', 'aria-label': 'next scene', onclick: () => jump(1) }, '⏭'), bar, !window.GU_STANDALONE && typeof MediaRecorder !== 'undefined' && canvas.captureStream ? rec : null, checkBtn)), { wide: true, dismiss: false });
     renderFrame(c, script.scenes[0], 0, 0);
     play();
   });

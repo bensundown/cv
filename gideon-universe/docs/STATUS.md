@@ -5,7 +5,9 @@ simulated unless it says so.
 
 ## 1. Completed and tested
 
-"Tested" = covered by `npm test` (29 tests) and/or `npm run test:e2e` (59 browser checks).
+"Tested" = covered by `npm test` (29 tests), `npm run test:e2e` (59 browser checks on the server
+build), `npm run test:standalone` (37 browser checks on the one-file build) and `npm run test:soak`
+(every skill, both languages, easy and hard: wrong answer → hint → retry → video → explanations).
 
 | Area | What works | Evidence |
 |---|---|---|
@@ -29,12 +31,14 @@ simulated unless it says so.
 | Visual schedule | "Today's journey" strip on the hub: three adventures, a break, a real-world mission; ticks off what was actually done; a suggestion only | e2e |
 | Real-world activities | 17 bilingual activities with materials, steps, safety notes; skill-matched suggestions; printable activity cards, b/d handwriting sheet, array sheet | unit (content), e2e (list + detail) |
 | Design system & assets | Original robot, avatar, 10 world emblems, shapes, clock, diagrams (all SVG in code), synthesised sound effects and ambient music, reduced-motion mode | visual review of screenshots |
+| Browser-only build | `npm run build:standalone` produces one self-contained HTML file (about 320 KB) that runs with no server: same games, model, planner, videos, dashboard; data in browser storage; parent area behind a device password; export as copyable text | standalone e2e (37 checks) |
 | Ops | Migrations, online backup script with rotation, Dockerfile + compose, health endpoint | backup script run by hand; **Docker image not built - no Docker daemon was available here** |
 
 ## 2. Built but NOT verified end-to-end
 
 | Item | State | What is needed |
 |---|---|---|
+| **Claude through the page runtime** (browser-only build opened inside Claude): tutor, question writing, storyboard writing, Claude voice for read-aloud | Tested with a stand-in that records what the page sends (name and email are stripped, wellbeing messages are not sent, bad AI output is rejected). **Not exercised against the real runtime from here.** | Open the published page and try "Ask Vonk". |
 | **Claude integration** (`server/ai.js`): tutor, AI-written questions, AI-written video storyboards, upload analysis | Code complete against the documented SDK; the surrounding pipeline (scrubbing, consent gate, validation, approval, fallback) is tested with a mock. **No call has been made to the real API.** | An `ANTHROPIC_API_KEY`, then try each feature once. Expect possible small fixes (parameter names, schema details). |
 | Text-to-speech narration | Uses the browser's speech engine. Works in code paths; **not heard on a real device.** | Test on Gideon's tablet. Afrikaans needs an Afrikaans voice installed - the dashboard warns when there is none (it would otherwise be read with a Dutch voice, which is wrong). |
 | Voice input to the tutor | Uses the browser speech-recognition API (Chrome/Edge/Safari; Afrikaans support varies) | Test on the target device. |

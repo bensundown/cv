@@ -14,6 +14,19 @@ mistake, and schedules review so learning lasts.
 |---|---|---|
 | ![](docs/screenshots/refinery-place-value.png) | ![](docs/screenshots/gap-detour.png) | ![](docs/screenshots/parent-insights.png) |
 
+## Two ways to run it
+
+| | Self-hosted (server) | Browser-only (one HTML file) |
+|---|---|---|
+| Start | `npm start` | `npm run build:standalone` → open `dist/index.html`, or host that one file anywhere |
+| Data lives | SQLite on your server; works across devices | this browser's storage on this device only |
+| Parent sign-in | email + password, recorded consent | a device password chosen on first visit to the parent area |
+| Claude tutor | your `ANTHROPIC_API_KEY` | the viewer's own Claude account, when the page is opened inside Claude (asks permission first) |
+| Uploads, printing, video download, microphone | yes | no |
+
+Both run the same games, learner model, planner, videos and dashboard (the browser-only build
+swaps the server for `public/js/local-backend.js`, which uses the same shared logic).
+
 ## Quick start
 
 Requires **Node.js 22.13 or newer**. No database server, no build step.
@@ -57,6 +70,8 @@ Then tick the AI consent box at setup (or Parent area → Settings & privacy).
 
 ```bash
 npm test            # 29 unit + API tests (Node's built-in runner)
+npm run test:standalone   # 37 browser checks on the one-file build, incl. the Claude paths with a stand-in
+npm run test:soak   # every skill x both languages x easy/hard: wrong answer, hint, retry, video, explanations
 npm run test:e2e    # 59 browser checks: plays every game type, a full gap investigation,
                     # offline play and sync, tutor, videos, parent dashboard (needs Playwright + Chromium installed)
 ```
@@ -107,6 +122,7 @@ shared/    pure logic used by BOTH server and browser (works offline)
   explain.js      Simplicity Engine: 7 ways into each concept
   videos.js       micro-video storyboards (parametric)
   offline.js      real-world activities      tutor-local.js  built-in tutor
+  safety.js       PII scrubbing + screening  ai-shared.js    prompts, schemas, validators for AI output
 server/    Node http server, SQLite, auth, safety filters, Claude integration
 public/    child app, game mechanics, video player, tutor chat, parent dashboard
 tests/     unit, API and end-to-end tests

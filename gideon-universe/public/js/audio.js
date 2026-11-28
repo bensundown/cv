@@ -34,6 +34,10 @@ export function setMusic(on) {
 }
 
 // ---------- speech ----------
+// In the standalone page a Claude voice may be available from the page runtime; it is used only
+// when the viewer explicitly asks to hear something (a speaker button, or a video they started).
+let claudeVoice = null;
+try { window.claude?.use?.('tts').then((t) => { claudeVoice = t; }).catch(() => {}); } catch { /* not in a viewer */ }
 const synth = window.speechSynthesis;
 let voices = [];
 const loadVoices = () => { voices = synth ? synth.getVoices() : []; };
@@ -44,9 +48,16 @@ export function voiceFor(lang) {
   return null;
 }
 /** Is there a real Afrikaans voice on this device? (Dutch is a rough stand-in; we tell the parent.) */
-export const hasAfrikaansVoice = () => voices.some((v) => /^af/i.test(v.lang));
+export const hasAfrikaansVoice = () => !!claudeVoice || voices.some((v) => /^af/i.test(v.lang));
 
-export function speak(text, lang = 'en', { rate = 0.92, force = false } = {}) {
+export function speak(text, lang = 'en', opts = {}) {
+  if (opts.force && claudeVoice && text) {
+    stopSpeaking();
+    return claudeVoice.speak(String(text).slice(0, 1900), { language: lang === 'af' ? 'af' : 'en', rate: opts.rate && opts.rate < 0.9 ? 0.85 : 1 }).then(() => true).catch((e) => (e && (e.code === 'not_granted' || e.code === 'rate_limited' || e.code === 'busy') ? false : browserSpeak(text, lang, opts)));
+  }
+  return browserSpeak(text, lang, opts);
+}
+function browserSpeak(text, lang = 'en', { rate = 0.92, force = false } = {}) {
   return new Promise((done) => {
     if (!synth || (!prefs.speech && !force) || !text) return done(false);
     try {
@@ -59,10 +70,10 @@ export function speak(text, lang = 'en', { rate = 0.92, force = false } = {}) {
     } catch { done(false); }
   });
 }
-export const stopSpeaking = () => { try { synth?.cancel(); } catch { /* ignore */ } };
+export const stopSpeaking = () => { try { synth?.cancel(); } catch { /* ignore */ } try { claudeVoice?.stop(); } catch { /* ignore */ } };
 
 /** One-shot speech recognition. Resolves with text, or null if unsupported / nothing heard. Audio is processed by the browser's speech service and is not stored by this app. */
-export const canListen = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+export const canListen = () => !window.GU_STANDALONE && !!(window.SpeechRecognition || window.webkitSpeechRecognition); // the hosted page frame has no microphone access
 export function listen(lang = 'en') {
   return new Promise((done) => {
     const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return done(null);

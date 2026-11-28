@@ -110,7 +110,7 @@ const MECH = {
   clock(item, root, submit) {
     let hh = 12, mm = 0; const step = item.step === 30 ? 30 : 5;
     const face = h('div', {});
-    const draw = () => { face.innerHTML = clockSvg(hh, mm); };
+    const draw = () => { face.innerHTML = clockSvg(hh, mm); face.dataset.clockH = hh; face.dataset.clockM = mm; };
     const btn = (label, fn, aria) => h('button', { type: 'button', class: 'icon-btn', 'aria-label': aria, onclick: () => { fn(); sfx('tap'); draw(); } }, label);
     const check = h('button', { type: 'button', class: 'btn go', onclick: () => submit({ h: hh, m: mm }) }, t('check'));
     draw();
