@@ -207,6 +207,23 @@ const GEN = {
       hints: [T(l, `Count one row, then multiply by the number of rows.`, `Tel een ry en vermenigvuldig dan met die getal rye.`), `${rows} × ${cols} = ?`] },
       rows * cols, { [2 * (rows + cols)]: 'perimeter_confusion', [rows + cols]: 'added_instead' });
   },
+  'm.round': (r, l, lv) => {
+    let n; do { n = r.int(11, lv === 1 ? 99 : 498); } while (n % 10 === 0 || (lv === 1 && n % 10 === 5));
+    const ans = Math.round(n / 10) * 10, down = Math.floor(n / 10) * 10, up = down + 10;
+    return number({ prompt: T(l, `The scanner shows ${n} asteroids. Round it to the nearest 10 for the report.`, `Die skandeerder wys ${n} asteroïdes. Rond dit af tot die naaste 10 vir die verslag.`),
+      visual: { kind: 'seq0', nums: [down, n, up] },
+      hints: [T(l, `${n} lies between ${down} and ${up}. Which one is closer?`, `${n} lê tussen ${down} en ${up}. Watter een is nader?`), T(l, 'Look at the ones digit: 5 or more rounds up, 4 or less rounds down.', 'Kyk na die ene-syfer: 5 of meer rond op, 4 of minder rond af.')] },
+      ans, { [ans === down ? up : down]: n % 10 >= 5 ? 'always_rounds_down' : 'always_rounds_up', [n]: 'repeated_given', [Math.round(n / 100) * 100]: 'wrong_place' });
+  },
+  'm.fraceq': (r, l, lv) => {
+    const [a, b] = r.pick(lv === 1 ? [[1, 2]] : [[1, 2], [1, 3], [1, 4], [2, 3], [3, 4]]), k = r.int(2, lv === 3 ? 5 : 3);
+    const f = (x, y) => `${x}/${y}`;
+    const ds = [{ t: f(a + k, b + k), tag: 'added_same_to_both' }, { t: f(a, b * k), tag: 'scaled_denominator_only' }, { t: f(a * k, b), tag: 'scaled_numerator_only' }];
+    const seen = new Set([f(a * k, b * k)]);
+    return choice(r, { prompt: T(l, `The fuel gauge shows ${f(a, b)} full. Which fraction means exactly the same amount?`, `Die brandstofmeter wys ${f(a, b)} vol. Watter breuk beteken presies dieselfde hoeveelheid?`),
+      hints: [T(l, 'Cut every piece into smaller equal pieces: the top and the bottom both get multiplied by the same number.', 'Sny elke stuk in kleiner gelyke stukke: die boonste en die onderste getal word albei met dieselfde getal vermenigvuldig.'), `${f(a, b)} = ${f(`${a} × ${k}`, `${b} × ${k}`)}`] },
+      f(a * k, b * k), ds.filter((o) => !seen.has(o.t) && seen.add(o.t) && !(Number(o.t.split('/')[0]) * b === Number(o.t.split('/')[1]) * a)));
+  },
   'fin.change': (r, l, lv) => {
     const pay = r.pick(lv === 1 ? [10, 20] : [20, 50, 100]), cost = r.int(3, pay - 2);
     const dw = Math.abs(Math.floor(pay / 10) - Math.floor(cost / 10)) * 10 + Math.abs((pay % 10) - (cost % 10));
@@ -277,7 +294,7 @@ const GEN = {
 };
 
 // knowledge-bank skills share one generator
-for (const id of ['m.cal', 'm.shapes3', 'sci.living', 'sci.states', 'sci.forces', 'sci.space', 'sci.method', 'geo.dir', 'logic.odd', 'logic.deduce', 'fin.needs', 'think.evidence']) {
+for (const id of ['m.dec', 'sci.eco', 'sci.energy', 'geo.sa', 'hist.time', 'hist.sa', 'tech.ai', 'think.cause', 'm.cal', 'm.shapes3', 'sci.living', 'sci.states', 'sci.forces', 'sci.space', 'sci.method', 'geo.dir', 'logic.odd', 'logic.deduce', 'fin.needs', 'think.evidence']) {
   GEN[id] = (r, l) => {
     const e = r.pick(BANK[id]);
     return choice(r, { prompt: e.q[l] || e.q.en, hints: e.h ? [e.h[l] || e.h.en] : [], why: e.why ? e.why[l] || e.why.en : undefined },

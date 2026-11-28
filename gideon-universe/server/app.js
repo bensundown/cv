@@ -11,6 +11,7 @@ import { newModel, applyAttempt, recordSignal, status, skillState, addNote, snap
 import { insights, buildPlans, weeklySummary } from '../shared/planner.js';
 import { localTutor } from '../shared/tutor-local.js';
 import { validateItem } from '../shared/items.js';
+import { validateVideo } from '../shared/videos.js';
 import { offlineFor } from '../shared/offline.js';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -51,7 +52,8 @@ export function createApp({ db, aiImpl = ai, now = () => Date.now(), secureCooki
       return { signedIn: true, parent: c.session.elevated, learner: { id: l.id, name: l.name, profile: { ...DEFAULT_PROFILE, ...j(l.profile) } }, model: j(l.model, newModel()),
         settings: { sessionMinutes: s.sessionMinutes, missionLength: s.missionLength, langs: s.langs, homeLang: s.homeLang, priorities: s.priorities, blocked: s.blocked },
         assignments: q('SELECT skill FROM assignments WHERE learner_id = ? AND done = 0').all(l.id).map((r) => r.skill), ai: aiOn(s),
-        approved: q("SELECT payload FROM ai_content WHERE learner_id = ? AND status = 'approved' AND kind = 'item'").all(l.id).map((r) => j(r.payload)) };
+        approved: q("SELECT payload FROM ai_content WHERE learner_id = ? AND status = 'approved' AND kind = 'item'").all(l.id).map((r) => j(r.payload)),
+        videos: q("SELECT payload FROM ai_content WHERE learner_id = ? AND status = 'approved' AND kind = 'video'").all(l.id).map((r) => j(r.payload)) };
     },
 
     'POST /api/setup': (c) => {
@@ -231,12 +233,24 @@ export function createApp({ db, aiImpl = ai, now = () => Date.now(), secureCooki
       for (const it of out.items) ins.run(l.id, 'item', it.skill, lang, JSON.stringify(it), s.aiAutoApprove ? 'approved' : 'pending', now());
       return { created: out.items.length, rejected: out.rejected, status: s.aiAutoApprove ? 'approved' : 'pending' };
     },
+    'POST /api/parent/generate-video': async (c) => {
+      const l = c.learner(), s = settingsOf(c.fam);
+      if (!aiOn(s)) bad('AI features are switched off or no API key is configured.', 409);
+      if (!SKILL_BY_ID[c.body.skill]) bad('unknown skill');
+      const lang = c.body.lang === 'en' ? 'en' : 'af';
+      let video;
+      try { video = await aiImpl.generateVideo({ skill: c.body.skill, lang, focus: str(c.body.focus, 200) || '' }, logUsage); }
+      catch (e) { bad(e.code === 'invalid' || e.code === 'unsafe_output' ? 'The AI wrote a storyboard that did not pass the checks. Nothing was saved - try again.' : 'The AI request failed. Nothing was saved.', 502); }
+      q('INSERT INTO ai_content (learner_id, kind, skill, lang, payload, status, created) VALUES (?, ?, ?, ?, ?, ?, ?)').run(l.id, 'video', video.skill, lang, JSON.stringify(video), s.aiAutoApprove ? 'approved' : 'pending', now());
+      return { created: 1, status: s.aiAutoApprove ? 'approved' : 'pending', seconds: video.seconds };
+    },
     'POST /api/parent/content': (c) => {
       const { id, status: st } = c.body, l = c.learner();
       if (!['approved', 'rejected', 'pending'].includes(st)) bad('bad status');
       const row = q('SELECT payload FROM ai_content WHERE id = ? AND learner_id = ?').get(Number(id), l.id);
       if (!row) bad('not found', 404);
-      if (st === 'approved' && validateItem(j(row.payload)).length) bad('This item failed validation and cannot be approved.');
+      const pl = j(row.payload);
+      if (st === 'approved' && (pl.scenes ? validateVideo(pl).length : validateItem(pl).length)) bad('This item failed validation and cannot be approved.');
       q('UPDATE ai_content SET status = ? WHERE id = ?').run(st, Number(id));
       return { ok: true };
     },

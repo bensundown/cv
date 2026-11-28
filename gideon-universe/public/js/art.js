@@ -79,6 +79,10 @@ export function visual(v) {
       all.forEach((n, i) => { const x = 20 + i * 84; b += `<rect x="${x}" y="36" width="60" height="52" rx="12" fill="${n === '?' ? '#f5a524' : '#222d61'}"/><text x="${x + 30}" y="71" font-size="26" font-weight="900" text-anchor="middle" fill="#fff" font-family="Verdana">${n}</text>`; if (i < all.length - 1) b += `<path d="M${x + 40} 30 q26 -26 52 0" stroke="#4cc9f0" stroke-width="3" fill="none"/>`; });
       return svg(`0 0 ${all.length * 84 + 10} 96`, b, `width="${Math.min(520, all.length * 84)}"`);
     }
+    case 'seq0': { // a number between its two neighbouring tens
+      const [lo, n, hi] = v.nums, x = 30 + ((n - lo) / (hi - lo)) * 300;
+      return svg('0 0 360 90', `<path d="M30 50 H330" stroke="#aab4d8" stroke-width="4"/><path d="M30 38 v24 M330 38 v24 M180 42 v16" stroke="#aab4d8" stroke-width="4"/><text x="30" y="84" font-size="20" font-weight="900" text-anchor="middle" fill="#fff" font-family="Verdana">${lo}</text><text x="330" y="84" font-size="20" font-weight="900" text-anchor="middle" fill="#fff" font-family="Verdana">${hi}</text><circle cx="${x}" cy="50" r="9" fill="#f5a524"/><text x="${x}" y="28" font-size="20" font-weight="900" text-anchor="middle" fill="#f5a524" font-family="Verdana">${n}</text>`, 'width="360"');
+    }
     case 'grid': {
       let b = '';
       for (let r = 0; r < v.r; r++) for (let c = 0; c < v.c; c++) b += `<rect x="${4 + c * 40}" y="${4 + r * 40}" width="36" height="36" rx="6" fill="${r === 0 ? '#f5a524' : '#4cc9f0'}" opacity="${r === 0 ? 1 : 0.75}"/>`;

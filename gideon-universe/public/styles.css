@@ -262,3 +262,11 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 .player canvas { max-height: 62vh; width: auto; max-width: 100%; margin: 0 auto; }
 .parent td .row { flex-wrap: nowrap; }
 .parent td .btn.sm { min-height: 34px; padding: 4px 10px; font-size: 13px; box-shadow: none; }
+
+/* today's journey (visual schedule) */
+.journey { margin-top: 20px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+.journey .stops { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; align-items: stretch; }
+.journey .stop { flex: 1; min-width: 120px; display: flex; gap: 8px; align-items: center; background: #0c1330; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font-weight: 700; font-size: 15px; position: relative; }
+.journey .stop .ic { font-size: 22px; }
+.journey .stop.now { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 209, 102, .2); }
+.journey .stop.done { opacity: .7; }

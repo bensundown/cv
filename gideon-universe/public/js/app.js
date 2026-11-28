@@ -30,7 +30,7 @@ async function boot() {
   try { b = await api.get('/api/boot'); localStorage.setItem('gu.boot', JSON.stringify(b)); }
   catch { try { b = JSON.parse(localStorage.getItem('gu.boot')); } catch { b = null; } if (!b) return (app.textContent = 'Cannot reach the server. Check the connection and reload.'); toast('Offline mode'); }
   if (!b.signedIn) return authScreen(b.setup);
-  Object.assign(S, { learner: b.learner, profile: b.learner.profile, model: b.model || newModel(), settings: b.settings, assignments: b.assignments, ai: b.ai, approved: b.approved || [] });
+  Object.assign(S, { learner: b.learner, profile: b.learner.profile, model: b.model || newModel(), settings: b.settings, assignments: b.assignments, ai: b.ai, approved: b.approved || [], videos: b.videos || [] });
   setLang(S.profile.lang); applyPrefs();
   fire('/api/event', { kind: 'session_start' });
   trySync();
@@ -119,8 +119,26 @@ function hub() {
     return h('button', { class: 'adv', style: { '--c1': w.color, '--c2': shade(w.color) }, onclick: () => { sfx('tap'); startMission(a); } },
       h('span', { class: 'tag' }, t(REASON[a.reason])), h('span', { class: 'world' }, w[L()]), h('span', { class: 'skill' }, skillName(a.skill, L())), h('span', { html: worldIcon(w.icon) }));
   });
-  shell('hub', [vonkSays(`${greet} ${inv ? t('hubDetour') : t('hubPick')}`), h('div', { class: 'grid' }, cards),
+  shell('hub', [vonkSays(`${greet} ${inv ? t('hubDetour') : t('hubPick')}`), h('div', { class: 'grid' }, cards), journeyStrip(advs),
     h('div', { class: 'row', style: { marginTop: '18px' } }, h('button', { class: 'btn ghost', onclick: explore }, `🧭 ${t('exploreAll')}`), queued() ? h('span', { class: 'small mute' }, t('offlineSaved')) : null)]);
+}
+// Visual schedule: a predictable outline of today (a suggestion, never a requirement).
+function todayLog() {
+  const key = new Date().toDateString();
+  let log; try { log = JSON.parse(localStorage.getItem('gu.today')); } catch { log = null; }
+  if (!log || log.day !== key) log = { day: key, done: [], offline: false };
+  return log;
+}
+const saveToday = (log) => { try { localStorage.setItem('gu.today', JSON.stringify(log)); } catch { /* storage unavailable */ } };
+function journeyStrip(advs) {
+  const log = todayLog(), n = log.done.length;
+  const stop = (icon, label, done, now) => h('div', { class: `stop${done ? ' done' : ''}${now ? ' now' : ''}` }, h('span', { class: 'ic' }, done ? '✅' : icon), h('span', {}, label));
+  // Finished adventures show what he actually did; open slots show the current suggestions.
+  const slots = [0, 1, 2].map((i) => (i < n ? { world: log.done[i].world, done: true } : { world: advs[i - n]?.world, done: false }));
+  return h('div', { class: 'journey', 'aria-label': t('journeyTitle') }, h('b', {}, t('journeyTitle')),
+    h('div', { class: 'stops' }, slots.map((sl, i) => stop(['1️⃣', '2️⃣', '3️⃣'][i], WORLDS[sl.world]?.[L()] || t('navHub'), sl.done, i === n)),
+      stop('🧃', t('breakShort'), false, false), stop('🧪', t('navLab'), log.offline, n >= 3 && !log.offline)),
+    h('span', { class: 'small mute' }, t('journeyHint')));
 }
 const shade = (hex) => { const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.round(v * 0.55)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 
@@ -239,7 +257,9 @@ function ask(content, buttons) {
 }
 
 async function showVideo(skill, item = null, inMission = false) {
-  const script = videoFor(skill, { lang: SKILL_BY_ID[skill].lang && !inMission ? L() : L(), item, seed: Date.now() % 100000 });
+  // A parent-approved AI storyboard is used when there is no item-specific animation to personalise.
+  const aiVid = !item && (S.videos || []).find((v) => v.skill === skill && v.lang === L());
+  const script = aiVid ? { ...aiVid, check: videoFor(skill, { lang: L(), seed: Date.now() % 100000 }).check } : videoFor(skill, { lang: L(), item, seed: Date.now() % 100000 });
   const out = await playVideo(script, { lang: L(), calm: !S.profile.motion });
   fire('/api/event', { kind: 'video', data: { skill, template: script.template, watched: out.watched } });
   if (out.check && !inMission) startMission({ skill, reason: 'grow' });
@@ -303,6 +323,7 @@ function finishMission() {
   sfx('done');
   const mins = Math.round((Date.now() - S.sessionStart) / 60000), long = mins >= (S.settings.sessionMinutes || 25);
   fire('/api/event', { kind: 'mission_done', data: { focus: mission.focus, total: mission.total, clean: mission.clean, changes: mission.changes } });
+  { const log = todayLog(); log.done.push({ skill: mission.focus, world: mission.world }); saveToday(log); }
   const built = mission.changes.filter((c) => c.to === 'secure' || c.to === 'mastered');
   const practised = [...new Set([mission.focus, ...mission.slots.map((s) => s.skill)])];
   S.screen = 'done';
@@ -354,7 +375,7 @@ function lab() {
 function activity(a) {
   const m = modal([h('h2', {}, a.title[L()]), a.safety ? h('div', { class: 'hintbox' }, `⚠️ ${a.safety[L()]}`) : null, h('p', {}, h('b', {}, `${t('youNeed')}: `), a.materials[L()]),
     h('ol', { style: { fontFamily: 'var(--read)', lineHeight: 1.6 } }, a.steps[L()].map((s) => h('li', {}, s))),
-    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: () => printSheet('activity', a) }, `🖨️ ${t('print')}`), h('button', { class: 'btn go', onclick: () => { fire('/api/event', { kind: 'offline_done', data: { id: a.id } }); toast(t('offlineLogged')); m.close(); } }, `✅ ${t('weDidIt')}`), h('button', { class: 'btn', onclick: () => m.close() }, t('close')))], { wide: true });
+    h('div', { class: 'actions' }, h('button', { class: 'btn ghost', onclick: () => printSheet('activity', a) }, `🖨️ ${t('print')}`), h('button', { class: 'btn go', onclick: () => { fire('/api/event', { kind: 'offline_done', data: { id: a.id } }); { const log = todayLog(); log.offline = true; saveToday(log); } toast(t('offlineLogged')); m.close(); } }, `✅ ${t('weDidIt')}`), h('button', { class: 'btn', onclick: () => m.close() }, t('close')))], { wide: true });
 }
 function printSheet(kind, a) {
   let root = $('#print-root'); if (!root) { root = h('div', { id: 'print-root' }); document.body.append(root); }

@@ -94,6 +94,8 @@ the parent's "mistake patterns" table.
   an injection pattern check runs before the call; output is screened after it.
 - Any failure (no key, refusal, timeout, unsafe output) falls back to the built-in tutor,
   so the child always gets an answer.
+- AI video storyboards choose from the player's existing animation kinds; numbers are clamped
+  and the result must pass `validateVideo` and the safety screen, then parent approval.
 - Token usage is logged per call for the dashboard.
 
 ## 7. Database

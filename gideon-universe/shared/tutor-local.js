@@ -11,6 +11,8 @@ const KEYWORDS = [
   [/\bb\b.*\bd\b|b and d|b en d/i, 'en.bd'], [/magic e|towery/i, 'en.magice'], [/sentence|sin\b|sinne|capital|hoofletter|full stop|punt/i, 'en.sentorder'], [/pronoun|voornaamwoord/i, 'en.pronoun'],
   [/preposition|voorsetsel/i, 'en.prep'], [/plural|meervoud/i, 'en.plural'], [/tense|verlede tyd|past/i, 'en.tense'], [/nie.*nie|ontken|negative/i, 'af.ontken'], [/read|lees|comprehension|begrip/i, 'en.comp'],
   [/gravity|swaartekrag|fall|val\b/i, 'sci.forces'], [/alive|living|lewe|lewend/i, 'sci.living'], [/solid|liquid|gas|ice|ys|melt|smelt|vloeistof/i, 'sci.states'], [/sun|son\b|moon|maan|planet|planeet|star|ster|space|ruimte|day and night|dag en nag/i, 'sci.space'],
+  [/food chain|voedselketting|habitat|herbivo|carnivo|karnivo/i, 'sci.eco'], [/electric|elektr|circuit|stroombaan|battery/i, 'sci.energy'], [/history|geskiedenis|long ago|lank gelede|mandela|democra|demokra/i, 'hist.time'], [/province|provinsie|south africa|suid-afrika|map\b|kaart/i, 'geo.sa'],
+  [/\bai\b|\bki\b|artificial|kunsmatig|computer|rekenaar/i, 'tech.ai'], [/cause|oorsaak|effect|gevolg/i, 'think.cause'], [/decimal|desimal|komma/i, 'm.dec'], [/round|afrond/i, 'm.round'],
   [/experiment|eksperiment|fair test|hypothesis|hipotese/i, 'sci.method'], [/code|coding|program|kodeer|loop|lus|algorithm/i, 'tech.seq'], [/fact|feit|opinion|mening|evidence|bewys|how do we know|hoe weet ons/i, 'think.evidence'],
 ];
 

@@ -153,16 +153,47 @@ export const CONCEPTS = {
     B('Shape names are counting words in disguise. Tri means three: triangle. Hex means six: hexagon. In Afrikaans it is even clearer: driehoek, seshoek!', 'Vormname is eintlik telwoorde. In Afrikaans sien jy dit maklik: driehoek, vierkant, vyfhoek, seshoek. In Engels beteken "tri" drie: triangle.'),
     B(['Count the straight sides.', 'Count the corners.', 'Are the sides all equal?', 'Flat shapes are 2-D. Solid ones you can hold are 3-D.'], ['Tel die reguit sye.', 'Tel die hoeke.', 'Is die sye almal ewe lank?', 'Plat vorms is 2-D. Soliede vorms wat jy kan vashou is 3-D.']),
     B('Triangles are the strongest shape for building: they cannot be pushed out of shape. Look for them in bridges, cranes and roof frames.', 'Driehoeke is die sterkste vorm om mee te bou: jy kan hulle nie uit vorm druk nie. Soek hulle in brûe, hyskrane en dakrame.')),
+  maps: E(
+    B('A map is a picture of a place from above, made smaller.', '\'n Kaart is \'n prent van \'n plek van bo af, kleiner gemaak.'),
+    B('Imagine a drone hovering high over your house, looking straight down. What it sees - roofs, roads, trees as shapes - is a map.', 'Stel jou voor \'n hommeltuig hang hoog bo jou huis en kyk reguit af. Wat dit sien - dakke, paaie, bome as vorms - is \'n kaart.'),
+    B(['Find North: it is usually at the top.', 'Read the key: it tells you what the symbols mean.', 'Use the scale to work out real distances.', 'East is where the Sun rises; West is where it sets.'], ['Soek Noord: dit is gewoonlik bo.', 'Lees die sleutel: dit sê wat die simbole beteken.', 'Gebruik die skaal om regte afstande uit te werk.', 'Oos is waar die Son opkom; Wes is waar dit ondergaan.']),
+    B('Every flat map of the round Earth stretches something. On many world maps Africa looks smaller than it is - it is really big enough to hold the USA, China and India together.', 'Elke plat kaart van die ronde Aarde rek iets uit. Op baie wêreldkaarte lyk Afrika kleiner as wat dit is - dit is eintlik groot genoeg om die VSA, China en Indië saam te hou.')),
+  eco: E(
+    B('A food chain shows who eats whom, and how energy passes along.', '\'n Voedselketting wys wie eet wie, en hoe energie aangegee word.'),
+    B('Energy is like a parcel passed down a line. The Sun hands it to the grass, the grass hands it to the zebra, the zebra hands it to the lion. Break one link and everyone after it goes hungry.', 'Energie is soos \'n pakkie wat in \'n ry aangegee word. Die Son gee dit vir die gras, die gras gee dit vir die sebra, die sebra gee dit vir die leeu. Breek een skakel en almal daarna ly honger.'),
+    B(['Start with a plant: it makes food from sunlight.', 'Next comes a plant-eater.', 'Then a meat-eater.', 'The arrow points to the one that gets the energy.'], ['Begin by \'n plant: dit maak kos uit sonlig.', 'Volgende kom \'n planteter.', 'Dan \'n vleiseter.', 'Die pyl wys na die een wat die energie kry.']),
+    B('Real nature is a food WEB, not a chain: most animals eat several things. That makes it sturdier - but pull out enough threads and the whole web can collapse.', 'Die regte natuur is \'n voedselWEB, nie \'n ketting nie: die meeste diere eet verskeie dinge. Dit maak dit stewiger - maar trek genoeg drade uit en die hele web kan ineenstort.')),
+  circuits: E(
+    B('Electricity only flows when it has a complete loop to travel around.', 'Elektrisiteit vloei net wanneer daar \'n volledige lus is om deur te beweeg.'),
+    B('A circuit is like a race track for tiny runners. The battery is the starting gun. If there is a gap in the track - an open switch - every runner stops at once.', '\'n Stroombaan is soos \'n renbaan vir klein hardlopers. Die battery is die wegspringskoot. As daar \'n gaping in die baan is - \'n oop skakelaar - stop elke hardloper dadelik.'),
+    B(['You need a source: a battery.', 'You need a path: wires that conduct.', 'You need something to power: a bulb or motor.', 'Close the loop and it works. Open it and it stops.'], ['Jy het \'n bron nodig: \'n battery.', 'Jy het \'n pad nodig: drade wat gelei.', 'Jy het iets nodig om aan te dryf: \'n gloeilamp of motor.', 'Maak die lus toe en dit werk. Maak dit oop en dit stop.']),
+    B('The runners are electrons - far too small to see. Metals conduct because some of their electrons are free to move; in plastic they are held tight, so plastic insulates.', 'Die hardlopers is elektrone - veels te klein om te sien. Metale gelei omdat party van hul elektrone vry is om te beweeg; in plastiek word hulle styf vasgehou, dus isoleer plastiek.')),
+  history: E(
+    B('History is working out what happened in the past by using evidence.', 'Geskiedenis is om met bewyse uit te werk wat in die verlede gebeur het.'),
+    B('A historian is a detective who arrives long after everyone has gone home. The clues are objects, photos, letters and stories - and the clues do not always agree.', '\'n Historikus is \'n speurder wat opdaag lank nadat almal huis toe is. Die leidrade is voorwerpe, foto\'s, briewe en stories - en die leidrade stem nie altyd ooreen nie.'),
+    B(['Ask: what is the source? Who made it, and when?', 'Find a second source and compare.', 'Put events in order on a timeline.', 'Ask whose story is missing.'], ['Vra: wat is die bron? Wie het dit gemaak, en wanneer?', 'Soek \'n tweede bron en vergelyk.', 'Sit gebeure in volgorde op \'n tydlyn.', 'Vra wie se storie ontbreek.']),
+    B('The same event can look very different depending on who tells it. Good history listens to many voices before deciding what most likely happened.', 'Dieselfde gebeurtenis kan baie anders lyk na gelang van wie dit vertel. Goeie geskiedenis luister na baie stemme voordat dit besluit wat heel waarskynlik gebeur het.')),
+  ai: E(
+    B('A computer follows instructions exactly; an AI learns patterns from huge numbers of examples.', '\'n Rekenaar volg instruksies presies; \'n KI leer patrone uit enorme hoeveelhede voorbeelde.'),
+    B('Imagine learning what a dog is without anyone explaining - just by seeing a million photos labelled "dog" or "not dog". That is roughly how an AI learns. It gets very good at guessing, without ever having patted one.', 'Stel jou voor jy leer wat \'n hond is sonder dat iemand dit verduidelik - net deur \'n miljoen foto\'s te sien wat as "hond" of "nie hond nie" gemerk is. Dis min of meer hoe \'n KI leer. Dit raak baie goed met raai, sonder om ooit een te vryf.'),
+    B(['People collect lots of examples.', 'The AI looks for patterns in them.', 'It uses the patterns to make a best guess on something new.', 'People check the guesses, because some are wrong.'], ['Mense versamel baie voorbeelde.', 'Die KI soek patrone daarin.', 'Dit gebruik die patrone om \'n beste raaiskoot oor iets nuuts te maak.', 'Mense gaan die raaiskote na, want party is verkeerd.']),
+    B('I, Vonk, am partly built this way too. I can be wrong, I am not alive, and I do not know things the way you do. Checking what I say is good thinking, not rudeness.', 'Ek, Vonk, is ook deels so gebou. Ek kan verkeerd wees, ek lewe nie, en ek weet nie dinge soos jy nie. Om na te gaan wat ek sê is goeie denke, nie onbeskof nie.')),
+  cause: E(
+    B('A cause makes something happen; the effect is what happens.', '\'n Oorsaak laat iets gebeur; die gevolg is wat gebeur.'),
+    B('Push the first domino: that is the cause. The last one falling is the effect. But be careful - two things happening together does not mean one pushed the other.', 'Stoot die eerste domino: dit is die oorsaak. Die laaste een wat val, is die gevolg. Maar wees versigtig - twee dinge wat saam gebeur, beteken nie die een het die ander gestoot nie.'),
+    B(['Ask: what happened? (the effect)', 'Ask: what made it happen? (the cause)', 'Check: could something else have caused both?', 'Test it: change only the cause and watch the effect.'], ['Vra: wat het gebeur? (die gevolg)', 'Vra: wat het dit laat gebeur? (die oorsaak)', 'Kyk: kon iets anders albei veroorsaak het?', 'Toets dit: verander net die oorsaak en kyk na die gevolg.']),
+    B('In a system, effects loop back and become causes. A thermostat, a food web and even traffic work this way - which is why fixing one part can surprise you somewhere else.', 'In \'n stelsel loop gevolge terug en word oorsake. \'n Termostaat, \'n voedselweb en selfs verkeer werk so - daarom kan dit jou elders verras as jy een deel regmaak.')),
 };
 
 const MAP = [
+  [/^tech\.ai/, 'ai'], [/think\.cause/, 'cause'], [/sci\.eco/, 'eco'], [/sci\.energy/, 'circuits'], [/^hist\./, 'history'], [/^geo\./, 'maps'], [/^m\.(dec|round)/, 'placevalue'],
   [/^m\.pv/, 'placevalue'], [/^m\.(add|count)/, 'addition'], [/^m\.sub/, 'subtraction'], [/^m\.(skip|patterns)/, 'skip'],
   [/^m\.(groups|repadd|mult)/, 'multiplication'], [/^m\.(arrays|area)/, 'arrays'], [/^m\.div/, 'division'], [/^m\.frac/, 'fractions'],
   [/^m\.(time|cal)/, 'time'], [/^(m\.money|fin\.)/, 'money'], [/^m\.shapes/, 'shapes'],
   [/\.bd$/, 'bd'], [/\.(cvc|digraph|kort|lank|diftong|spell|spel)$/, 'blending'], [/magice/, 'magice'],
   [/af\.sinorde/, 'v2'], [/(sentorder|punct|punkt|nounverb)/, 'sentence'], [/ontken/, 'ontken'], [/(pronoun|vnw)/, 'pronoun'], [/(prep|voors)/, 'prep'],
   [/(plural|meervoud)/, 'plural'], [/(tense|verlede)/, 'tense'], [/(comp|infer|begrip)/, 'comprehension'],
-  [/sci\.forces/, 'gravity'], [/sci\.living/, 'living'], [/sci\.states/, 'states'], [/(sci\.space|geo\.)/, 'space'], [/sci\.method/, 'method'],
+  [/sci\.forces/, 'gravity'], [/sci\.living/, 'living'], [/sci\.states/, 'states'], [/sci\.space/, 'space'], [/sci\.method/, 'method'],
   [/^tech\./, 'coding'], [/^(think|logic)\./, 'evidence'],
 ];
 

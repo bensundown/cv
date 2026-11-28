@@ -10,7 +10,7 @@
 // lang  = 'en' | 'af' for language-specific skills, otherwise the skill is taught
 //         in whichever language the learner is using.
 
-export const CURRICULUM_VERSION = '2026.11-draft1';
+export const CURRICULUM_VERSION = '2026.11-draft2';
 
 export const SUBJECTS = {
   math: { en: 'Mathematics', af: 'Wiskunde', icon: 'refinery', color: '#f5a524' },
@@ -52,6 +52,9 @@ export const SKILLS = [
   S('m.money', 'math', 3, 'Money: rands and cents', 'Geld: rand en sent', ['m.add100'], 'NOR: money'),
   S('m.mult2', 'math', 4, 'Multiplication: 6, 7, 8 and 9', 'Vermenigvuldiging: 6, 7, 8 en 9', ['m.mult1'], 'NOR: multiplication facts to 10x10'),
   S('m.area', 'math', 4, 'Area: counting squares', 'Oppervlakte: tel vierkante', ['m.arrays', 'm.mult1'], 'Measurement: area'),
+  S('m.round', 'math', 4, 'Rounding to the nearest 10', 'Afronding tot die naaste 10', ['m.pv2'], 'NOR: rounding off'),
+  S('m.fraceq', 'math', 5, 'Equivalent fractions', 'Ekwivalente breuke', ['m.frac', 'm.mult1'], 'NOR: common fractions (equivalence)'),
+  S('m.dec', 'math', 6, 'Decimals: tenths and hundredths', 'Desimale: tiendes en honderdstes', ['m.fraceq', 'm.pv3'], 'NOR: decimal fractions'),
   S('m.multbig', 'math', 5, 'Multiply 2-digit by 1-digit', 'Vermenigvuldig 2-syfer met 1-syfer', ['m.mult2', 'm.pv3'], 'NOR: multiplication of whole numbers'),
 
   // ---------------- English ----------------
@@ -91,17 +94,24 @@ export const SKILLS = [
   S('sci.forces', 'sci', 4, 'Pushes, pulls and gravity', 'Stoot, trek en swaartekrag', [], 'NS&T: Energy & Change'),
   S('sci.space', 'sci', 4, 'Earth, Sun, Moon and planets', 'Aarde, Son, Maan en planete', [], 'NS&T Gr4: Planet Earth & Beyond'),
   S('sci.method', 'sci', 5, 'Fair tests: how do we know?', 'Regverdige toetse: hoe weet ons?', ['sci.forces'], 'NS&T: scientific process skills'),
+  S('sci.eco', 'sci', 5, 'Food chains and habitats', 'Voedselkettings en habitatte', ['sci.living'], 'NS&T Gr5: Life & Living (food chains)'),
+  S('sci.energy', 'sci', 5, 'Electric circuits', 'Elektriese stroombane', [], 'NS&T Gr5/6: Energy & Change (electric circuits)'),
   S('geo.dir', 'sci', 4, 'Compass directions and maps', 'Kompasrigtings en kaarte', [], 'Social Sciences Gr4 Geography: map skills'),
+  S('geo.sa', 'sci', 4, 'South Africa on the map', 'Suid-Afrika op die kaart', ['geo.dir'], 'Social Sciences Gr4-5 Geography: places and physical features of SA'),
+  S('hist.time', 'sci', 4, 'History: how we know about the past', 'Geskiedenis: hoe ons van die verlede weet', [], 'Social Sciences Gr4 History: local history and sources'),
+  S('hist.sa', 'sci', 5, 'South Africa: heritage and democracy', 'Suid-Afrika: erfenis en demokrasie', ['hist.time'], 'Social Sciences Gr4-6 History: leaders, heritage, democracy'),
 
   // ---------------- Coding & Logic ----------------
   S('tech.seq', 'tech', 3, 'Coding: steps in order', 'Kodering: stappe in volgorde', [], 'Coding & Robotics (draft CAPS): algorithms'),
   S('tech.loop', 'tech', 4, 'Coding: repeat loops', 'Kodering: herhaal-lusse', ['tech.seq'], 'Coding & Robotics (draft CAPS): loops'),
+  S('tech.ai', 'tech', 5, 'How computers and AI "think"', 'Hoe rekenaars en KI "dink"', ['tech.seq'], 'Enrichment: computer science and AI literacy'),
   S('logic.odd', 'tech', 2, 'Logic: which one does not belong?', 'Logika: watter een hoort nie?', [], 'Enrichment: classification & reasoning'),
   S('logic.deduce', 'tech', 4, 'Logic: clues and deduction', 'Logika: leidrade en afleiding', ['logic.odd'], 'Enrichment: deductive reasoning'),
 
   // ---------------- Thinking & Money ----------------
   S('fin.needs', 'life', 2, 'Needs and wants', 'Behoeftes en begeertes', [], 'Life Skills / EMS foundations'),
   S('fin.change', 'life', 4, 'Shopping: working out change', 'Inkopies: bereken kleingeld', ['m.money', 'm.sub100'], 'NOR: money problems'),
+  S('think.cause', 'life', 4, 'Cause, effect and systems', 'Oorsaak, gevolg en stelsels', [], 'Enrichment: systems thinking'),
   S('think.evidence', 'life', 4, 'Facts, opinions and evidence', 'Feite, menings en bewyse', [], 'Enrichment: critical thinking'),
 ];
 

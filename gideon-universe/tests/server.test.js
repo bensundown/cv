@@ -5,6 +5,7 @@ import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
 import { scrubPII, screenInput, screenOutput } from '../server/safety.js';
 import { hashPassword, verifyPassword } from '../server/auth.js';
+import { buildStoryboard } from '../server/ai.js';
 
 async function boot(aiImpl) {
   const db = openDb(':memory:');
@@ -103,7 +104,10 @@ test('AI tutor: identifiers never reach the model, unsafe traffic is intercepted
 
 test('AI-written content waits for parent approval and must pass validation', async () => {
   const good = { skill: 'sci.space', lang: 'en', type: 'choice', source: 'ai', prompt: 'Which is a star?', options: [{ t: 'the Sun' }, { t: 'the Moon', tag: 'moon_is_star' }], answer: 0, hints: [] };
-  const aiImpl = { aiAvailable: () => true, AI_INFO: {}, generateItems: async () => ({ items: [good], rejected: 1 }), analyseUpload: async () => ({ summary: 'Shows 3 x 4 worked as 7.', unreadable: false, observations: [{ skill: 'm.mult1', direction: 'needs_practice', evidence: 'added instead of multiplying', certainty: 'medium' }] }) };
+  const aiImpl = { aiAvailable: () => true, AI_INFO: {}, generateItems: async () => ({ items: [good], rejected: 1 }),
+    generateVideo: async ({ skill, lang }) => buildStoryboard(skill === 'sci.space' ? { title: 'x', scenes: [{ say: 'only one scene', visual: 'text', text: '', a: 0, b: 0, seconds: 5 }] } : { title: 'Who eats whom?', scenes: [
+      { say: 'Who eats whom in the veld?', visual: 'title', text: 'Who eats whom?', a: 0, b: 0, seconds: 4 }, { say: 'Grass makes food from sunlight.', visual: 'text', text: '', a: 0, b: 0, seconds: 6 },
+      { say: 'Three zebras each eat four tufts.', visual: 'groups', text: '', a: 3, b: 4000, seconds: 6 }, { say: 'Energy moves along the chain.', visual: 'evil-kind', text: '', a: 0, b: 0, seconds: 99 }] }, { skill, lang }), analyseUpload: async () => ({ summary: 'Shows 3 x 4 worked as 7.', unreadable: false, observations: [{ skill: 'm.mult1', direction: 'needs_practice', evidence: 'added instead of multiplying', certainty: 'medium' }] }) };
   const s = await boot(aiImpl); await s.setup(); await s.call('POST', '/api/parent/unlock', { password: PW });
   const g = await s.call('POST', '/api/parent/generate', { skill: 'sci.space', lang: 'en' });
   assert.deepEqual([g.body.created, g.body.status], [1, 'pending']);
@@ -114,6 +118,15 @@ test('AI-written content waits for parent approval and must pass validation', as
   s.db.prepare('UPDATE ai_content SET payload = ? WHERE id = ?').run(JSON.stringify({ ...good, answer: 9 }), id);
   await s.call('POST', '/api/parent/content', { id, status: 'pending' });
   assert.equal((await s.call('POST', '/api/parent/content', { id, status: 'approved' })).status, 400, 'invalid item cannot be approved');
+  // AI storyboards: same gate. A bad storyboard is refused and nothing is stored.
+  const vid = await s.call('POST', '/api/parent/generate-video', { skill: 'sci.eco', lang: 'en' });
+  assert.deepEqual([vid.status, vid.body.status], [200, 'pending']);
+  assert.equal((await s.call('GET', '/api/boot')).body.videos.length, 0);
+  const vrow = (await s.call('GET', '/api/parent/dashboard')).body.aiContent.find((c) => c.kind === 'video');
+  await s.call('POST', '/api/parent/content', { id: vrow.id, status: 'approved' });
+  assert.equal((await s.call('GET', '/api/boot')).body.videos[0].source, 'ai');
+  assert.equal((await s.call('POST', '/api/parent/generate-video', { skill: 'sci.space', lang: 'en' })).status, 502);
+  assert.equal((await s.call('GET', '/api/parent/dashboard')).body.aiContent.filter((c) => c.kind === 'video').length, 1);
   const up = await s.call('POST', '/api/parent/upload', { name: 'sheet.txt', mime: 'text/plain', data: Buffer.from('3 x 4 = 7').toString('base64'), note: 'maths' });
   assert.equal(up.body.status, 'analysed'); assert.equal(up.body.analysis.observations[0].skill, 'm.mult1');
   assert.equal((await s.call('POST', '/api/parent/upload', { name: 'x.exe', mime: 'application/x-msdownload', data: 'AAAA' })).status, 400);
@@ -121,6 +134,14 @@ test('AI-written content waits for parent approval and must pass validation', as
   await s.call('POST', '/api/parent/assign', { skill: 'm.mult1' });
   assert.deepEqual((await s.call('GET', '/api/boot')).body.assignments, ['m.mult1']);
   s.close();
+});
+
+test('AI storyboards are clamped to what the player can draw, and unsafe or malformed ones are rejected', () => {
+  const v = buildStoryboard({ title: 'T', scenes: [{ say: 'Why?', visual: 'title', text: 'Why?', a: 0, b: 0, seconds: 1 }, { say: 'Look.', visual: 'groups', text: '', a: 500, b: -3, seconds: 400 }, { say: 'Time.', visual: 'clock', text: '', a: 99, b: 37, seconds: 5 }] }, { skill: 'm.mult1', lang: 'en' });
+  assert.deepEqual(v.scenes[1].draw, { kind: 'groups', g: 10, n: 1 }); assert.equal(v.scenes[1].min, 12); assert.equal(v.scenes[0].min, 3);
+  assert.deepEqual([v.scenes[2].draw.h, v.scenes[2].draw.m], [12, 35]); assert.equal(v.source, 'ai');
+  assert.throws(() => buildStoryboard({ title: 'T', scenes: [{ say: 'one', visual: 'text', text: '', a: 0, b: 0, seconds: 5 }] }, { skill: 'm.mult1', lang: 'en' }), /rejected/);
+  assert.throws(() => buildStoryboard({ title: 'T', scenes: [{ say: 'Visit www.bad.example for a gun', visual: 'text', text: '', a: 0, b: 0, seconds: 6 }, { say: 'ok', visual: 'text', text: '', a: 0, b: 0, seconds: 6 }] }, { skill: 'm.mult1', lang: 'en' }), /safety/);
 });
 
 test('parent controls: override, retention settings, export and deletion', async () => {

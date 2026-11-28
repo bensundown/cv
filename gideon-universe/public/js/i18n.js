@@ -16,6 +16,7 @@ const D = {
   exploreAll: ['Explore everything', 'Verken alles'], exploreHint: ['Curious about something? Open any topic - even the hard ones.', 'Nuuskierig oor iets? Maak enige onderwerp oop - selfs die moeilikes.'],
   offlineSaved: ['Saved on this device. It will sync when you are online.', 'Gestoor op hierdie toestel. Dit sinkroniseer wanneer jy aanlyn is.'],
   rsGap: ['Detective mission', 'Speursending'], rsAssigned: ['From your grown-up', 'Van jou grootmens'], rsReview: ['Tune-up', 'Opknapping'], rsGrow: ['Keep building', 'Bou verder'], rsNew: ['New!', 'Nuut!'], rsStretch: ['Big challenge', 'Groot uitdaging'],
+  breakShort: ['Break', 'Breek'], journeyTitle: ['Today\'s journey', 'Vandag se reis'], journeyHint: ['Just a suggestion - you can change the plan any time.', 'Net \'n voorstel - jy kan die plan enige tyd verander.'],
   // mission
   check: ['Check', 'Toets'], clear: ['Clear', 'Vee uit'], go: ['Go', 'Gaan'], hint: ['Hint', 'Wenk'], showMe: ['Show me', 'Wys my'], askVonk: ['Ask Vonk', 'Vra vir Vonk'], tellVonk: ['Tell Vonk', 'Sê vir Vonk'],
   leaveMission: ['Leave mission', 'Verlaat sending'], gotIt: ['Got it', 'Ek het dit'], tryIt: ['Let me try', 'Laat ek probeer'], explainIt: ['Explain it', 'Verduidelik dit'], explainDifferently: ['Another way', 'Nog \'n manier'],

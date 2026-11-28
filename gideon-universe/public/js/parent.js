@@ -2,6 +2,7 @@
 // every AI suggestion can be overridden, and all data can be exported or deleted here.
 import { h, add, clear, modal, toast } from './ui.js';
 import { api } from './api.js';
+import { playVideo } from './video.js';
 import { hasAfrikaansVoice } from './audio.js';
 import { SKILLS, SKILL_BY_ID, SUBJECTS, CURRICULUM_VERSION } from '/shared/curriculum.js';
 import { skillState, status, confidence, retention } from '/shared/model.js';
@@ -134,10 +135,12 @@ async function dashboard(reload) {
           u.note ? h('p', { class: 'small mute' }, u.note) : null,
           u.analysis?.summary ? [h('p', {}, h('span', { class: 'ai-label' }, 'AI'), ` ${u.analysis.summary}`), table(['Skill', 'Suggests', 'Evidence in the material', 'Certainty', ''], (u.analysis.observations || []).map((o) => [name(o.skill), tag(o.direction), o.evidence, o.certainty, h('button', { class: 'btn sm ghost', onclick: () => act(() => api.post('/api/parent/assign', { skill: o.skill, note: `From upload: ${u.name}` }), 'Assigned') }, 'Assign')]))] : u.analysis?.error ? h('p', { class: 'mute' }, `Analysis failed: ${u.analysis.error}`) : null,
           h('button', { class: 'btn sm ghost', onclick: () => act(() => api.post('/api/parent/upload/delete', { id: u.id }), 'Deleted') }, 'Delete file'))),
-        h('h3', {}, 'AI-written practice questions'),
+        h('h3', {}, 'AI-written practice questions and explainer videos'),
         aiOn ? [h('p', { class: 'small mute' }, `New questions are checked automatically (structure, one right answer, child-safe wording) and then wait here for your approval${D.settings.aiAutoApprove ? ' - auto-approve is ON' : ''}. They are always labelled "AI" when your child sees them.`),
-          h('div', { class: 'row' }, sel, lang, h('button', { class: 'btn sm primary', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Writing…'; act(() => api.post('/api/parent/generate', { skill: sel.value, lang: lang.value, n: 5 }), 'Questions ready for review'); } }, 'Write 5 questions'))] : h('p', { class: 'mute' }, D.ai.available ? 'AI features are switched off (Settings & privacy).' : 'No AI key is configured on this server, so only the built-in question generators are used.'),
-        table(['Skill', 'Question', 'Answer / wrong options', 'Status', ''], D.aiContent.map((c) => [name(c.skill), c.payload.prompt, h('span', {}, h('b', {}, c.payload.options?.[c.payload.answer]?.t), ' / ', c.payload.options?.filter((_, i) => i !== c.payload.answer).map((o) => o.t).join(' · ')), c.status,
+          h('div', { class: 'row' }, sel, lang, h('button', { class: 'btn sm primary', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Writing…'; act(() => api.post('/api/parent/generate', { skill: sel.value, lang: lang.value, n: 5 }), 'Questions ready for review'); } }, 'Write 5 questions'),
+            h('button', { class: 'btn sm', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Writing…'; act(() => api.post('/api/parent/generate-video', { skill: sel.value, lang: lang.value }), 'Video storyboard ready for review'); } }, 'Write an explainer video'))] : h('p', { class: 'mute' }, D.ai.available ? 'AI features are switched off (Settings & privacy).' : 'No AI key is configured on this server, so only the built-in question generators are used.'),
+        table(['Skill', 'Question or video', 'Answer / wrong options, or narration', 'Status', ''], D.aiContent.map((c) => [name(c.skill), c.kind === 'video' ? `🎬 ${c.payload.title} (${c.payload.seconds}s)` : c.payload.prompt,
+          c.kind === 'video' ? h('span', {}, c.payload.scenes.map((sc) => sc.say).join(' / '), ' ', h('button', { class: 'btn sm ghost', onclick: () => playVideo(c.payload, { lang: c.lang }) }, 'Preview')) : h('span', {}, h('b', {}, c.payload.options?.[c.payload.answer]?.t), ' / ', c.payload.options?.filter((_, i) => i !== c.payload.answer).map((o) => o.t).join(' · ')), c.status,
           h('div', { class: 'row', style: { gap: '4px' } }, c.status !== 'approved' ? h('button', { class: 'btn sm go', onclick: () => act(() => api.post('/api/parent/content', { id: c.id, status: 'approved' })) }, 'Approve') : null, c.status !== 'rejected' ? h('button', { class: 'btn sm ghost', onclick: () => act(() => api.post('/api/parent/content', { id: c.id, status: 'rejected' })) }, 'Reject') : null)])));
     },
 

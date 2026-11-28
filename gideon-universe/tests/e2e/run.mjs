@@ -21,7 +21,7 @@ const ok = (cond, name) => { if (cond) { passed++; console.log(`  ✓ ${name}`);
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: Number(process.env.GU_DPR) || 1 });
 const p = await ctx.newPage();
-p.on('console', (m) => { if (/status of 40[013]/.test(m.text())) return; /* expected: validation tests */ if (m.type() === 'error' || (m.type() === 'warning' && /i18n/.test(m.text()))) errors.push(m.text()); });
+p.on('console', (m) => { if (/status of 40[013]|ERR_INTERNET_DISCONNECTED/.test(m.text())) return; /* expected: validation tests */ if (m.type() === 'error' || (m.type() === 'warning' && /i18n/.test(m.text()))) errors.push(m.text()); });
 p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 const shot = (n) => p.screenshot({ path: join(SHOTS, `${n}.png`) });
 const item = () => p.evaluate(() => window.__gu.item);
@@ -67,6 +67,7 @@ try {
   await p.click('button[type=submit]'); await p.waitForSelector('.adv');
   ok((await p.locator('.adv').count()) === 4, 'hub offers 4 adventures to choose from');
   ok((await p.innerText('.bubble')).includes('Gideon'), 'companion greets the learner by name (Afrikaans default)');
+  ok(await p.locator('.journey .stop').count() === 5, 'hub shows today\'s journey as a visual schedule');
   await shot('02-hub-af');
   await p.click('[aria-label=language]'); await p.waitForSelector('text=Explore everything');
   ok((await p.innerText('nav')).includes('Adventures'), 'language switches to English instantly');
@@ -139,6 +140,20 @@ try {
   for (let i = 0; i < 20 && await p.locator('.prompt').count(); i++) { await answer(false); await nextItem(); await p.waitForTimeout(60); }
   ok(await p.locator('text=Mission complete').count() === 1, 'mission ends with a summary');
   await shot('40-mission-done'); await p.click('text=Next adventure'); await p.waitForSelector('.adv');
+
+  ok(await p.locator('.journey .stop.done').count() === 1, 'finished mission is ticked on today\'s journey');
+
+  console.log('Offline');
+  await p.waitForFunction(() => !localStorage.getItem('gu.queue.v1') || localStorage.getItem('gu.queue.v1') === '[]');
+  const before = await p.evaluate(() => fetch('/api/boot').then((r) => r.json()).then((b) => b.model.skills['m.cal']?.n || 0));
+  await ctx.setOffline(true);
+  await explore('Days, months and calendars'); await answer(false);
+  ok(await p.locator('.feedback.ok').count() === 1, 'activities generate and are marked with no connection');
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('gu.queue.v1')).length) === 1, 'the answer is queued on the device');
+  await ctx.setOffline(false); await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  await p.waitForFunction(() => localStorage.getItem('gu.queue.v1') === '[]', null, { timeout: 8000 });
+  ok(await p.evaluate(() => fetch('/api/boot').then((r) => r.json()).then((b) => b.model.skills['m.cal'].n)) === before + 1, 'queued answer syncs to the server when back online');
+  await p.click('[aria-label="Leave mission"]'); await p.waitForSelector('.adv');
 
   console.log('Tutor, station, videos, real-world lab');
   await p.click('nav >> text=Ask Vonk'); await p.fill('.chatin input', 'why do things fall?'); await p.click('.chatin button[type=submit]');

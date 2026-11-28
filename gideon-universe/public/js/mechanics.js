@@ -127,7 +127,7 @@ const MECH = {
     const pool = h('div', { class: 'tray' });
     const bins = h('div', { class: 'bins' });
     const check = h('button', { type: 'button', class: 'btn go', disabled: true, onclick: () => submit(where.slice()) }, t('check'));
-    const crate = (it, i) => h('button', { type: 'button', class: `crate${sel === i ? ' sel' : ''}`, onclick: (e) => { e.stopPropagation(); sfx('tap'); if (where[i] != null) { where[i] = null; sel = i; } else sel = sel === i ? null : i; if (it.t) speak(it.t, item.sayLang || 'en'); draw(); } }, `${it.pic || ''} ${it.t}`);
+    const crate = (it, i) => h('button', { type: 'button', class: `crate${sel === i ? ' sel' : ''}`, onclick: (e) => { e.stopPropagation(); sfx('tap'); if (where[i] != null && sel != null && sel !== i) { where[sel] = where[i]; sel = null; /* tapping a full bin still drops the held crate there */ } else if (where[i] != null) { where[i] = null; sel = i; } else sel = sel === i ? null : i; if (it.t) speak(it.t, item.sayLang || 'en'); draw(); } }, `${it.pic || ''} ${it.t}`);
     const draw = () => {
       clear(pool); clear(bins);
       item.items.forEach((it, i) => { if (where[i] == null) pool.append(crate(it, i)); });

@@ -56,9 +56,9 @@ Then tick the AI consent box at setup (or Parent area → Settings & privacy).
 ## Tests
 
 ```bash
-npm test            # 28 unit + API tests (Node's built-in runner)
-npm run test:e2e    # 54 browser checks: plays every game type, a full gap investigation,
-                    # tutor, videos, parent dashboard (needs Playwright + Chromium installed)
+npm test            # 29 unit + API tests (Node's built-in runner)
+npm run test:e2e    # 59 browser checks: plays every game type, a full gap investigation,
+                    # offline play and sync, tutor, videos, parent dashboard (needs Playwright + Chromium installed)
 ```
 
 ## Deployment
@@ -99,7 +99,7 @@ Games, marking, planning, videos and the skill model use no AI calls at all.
 
 ```
 shared/    pure logic used by BOTH server and browser (works offline)
-  curriculum.js   66-skill CAPS-aligned graph with prerequisites (versioned)
+  curriculum.js   77-skill CAPS-aligned graph with prerequisites (versioned)
   items.js        activity generators, validation, deterministic marking, mistake tagging
   content.js      bilingual word banks, sentences, reading passages, question banks
   model.js        learner model: mastery, confidence, memory half-life, gap investigations
