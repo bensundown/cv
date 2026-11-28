@@ -69,10 +69,10 @@ Then tick the AI consent box at setup (or Parent area → Settings & privacy).
 ## Tests
 
 ```bash
-npm test            # 29 unit + API tests (Node's built-in runner)
+npm test            # 30 unit + API tests (Node's built-in runner)
 npm run test:standalone   # 37 browser checks on the one-file build, incl. the Claude paths with a stand-in
 npm run test:soak   # every skill x both languages x easy/hard: wrong answer, hint, retry, video, explanations
-npm run test:e2e    # 59 browser checks: plays every game type, a full gap investigation,
+npm run test:e2e    # 61 browser checks: plays every game type, a full gap investigation,
                     # offline play and sync, tutor, videos, parent dashboard (needs Playwright + Chromium installed)
 ```
 

@@ -213,6 +213,16 @@ test('offline activities are bilingual, have materials and steps, and match skil
   assert.equal(offlineFor(['m.arrays'])[0].id, 'egg-arrays');
 });
 
+test('service worker shell list names only files that exist, and covers every client module', async () => {
+  const { readFileSync, existsSync, readdirSync } = await import('node:fs');
+  const root = new URL('..', import.meta.url).pathname;
+  const sw = readFileSync(root + 'public/sw.js', 'utf8');
+  const list = [...sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  for (const u of list) if (u !== '/') assert.ok(existsSync(root + (u.startsWith('/shared/') ? u.slice(1) : 'public' + u)), `missing ${u}`);
+  for (const f of readdirSync(root + 'public/js').filter((x) => x.endsWith('.js'))) assert.ok(list.includes('/js/' + f), `/js/${f} not cached for offline use`);
+  for (const f of readdirSync(root + 'shared')) assert.ok(list.includes('/shared/' + f), `/shared/${f} not cached for offline use`);
+});
+
 test('confidence reflects amount and variety of evidence', () => {
   const m = newModel();
   recordAttempt(m, att('m.cal', true, { ts: T0 }));

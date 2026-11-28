@@ -5,7 +5,7 @@ simulated unless it says so.
 
 ## 1. Completed and tested
 
-"Tested" = covered by `npm test` (29 tests), `npm run test:e2e` (59 browser checks on the server
+"Tested" = covered by `npm test` (30 tests), `npm run test:e2e` (61 browser checks on the server
 build), `npm run test:standalone` (37 browser checks on the one-file build) and `npm run test:soak`
 (every skill, both languages, easy and hard: wrong answer → hint → retry → video → explanations).
 
@@ -27,7 +27,7 @@ build), `npm run test:standalone` (37 browser checks on the one-file build) and 
 | Safety layer | PII scrubbing before any AI call, wellbeing / unsuitable / prompt-injection interception with fixed replies, output screening, parent sees flagged messages | unit, API tests (with a mock AI) |
 | Parent dashboard | Overview KPIs, grade-range estimates with evidence counts, skill map with mastery/confidence/recall/trend, mistake patterns, investigation logs, plans, assignments, overrides ("knows it" / reset / block), subject priorities, offline suggestions, settings, chat log | e2e renders every tab; API tests |
 | Data rights | Full JSON export; delete chat / uploads / progress / whole account; chat and answer retention periods; switching chat storage off purges it | API tests |
-| Offline support | Activities generate and mark locally with no connection; answers queue on the device and sync idempotently when back online | e2e (offline answer → queued → synced), API tests. **The service worker's cold-start-while-offline path is not tested.** |
+| Offline support | Activities generate and mark locally with no connection; answers queue on the device and sync idempotently when back online | e2e: offline answer → queued → synced; and opening the app from cold with no connection, then playing a mission. A unit test checks the service worker's file list (a wrong entry there had silently stopped it installing). |
 | Visual schedule | "Today's journey" strip on the hub: three adventures, a break, a real-world mission; ticks off what was actually done; a suggestion only | e2e |
 | Real-world activities | 17 bilingual activities with materials, steps, safety notes; skill-matched suggestions; printable activity cards, b/d handwriting sheet, array sheet | unit (content), e2e (list + detail) |
 | Design system & assets | Original robot, avatar, 10 world emblems, shapes, clock, diagrams (all SVG in code), synthesised sound effects and ambient music, reduced-motion mode | visual review of screenshots |
@@ -82,7 +82,7 @@ build), `npm run test:standalone` (37 browser checks on the one-file build) and 
     there is no camera or emotion detection. (The brief's sentence on this was garbled; it was
     read as "do not use camera-based emotion detection".)
 12. An earlier intermittent end-to-end failure was traced to a real bug (tapping a full sorting
-    bin un-sorted a crate) and fixed; the last four runs passed 59/59. Decimals use the decimal
+    bin un-sorted a crate) and fixed. The soak test (304 scenarios) and all suites pass on the final code. Decimals use the decimal
     comma (0,5) as CAPS does.
 13. No independent security review, no accessibility audit with assistive technology, and no
     testing with an actual eight-year-old. Usability claims are design intent only.
